@@ -268,3 +268,6 @@ Authenticated sync writes now flow through a Netlify gateway into Supabase Postg
 - Benefits: The app now has a real authenticated backend write path; stale lower-version events are safely ACKed as no-ops instead of retrying forever; server-side tombstones prevent deleted entities from being resurrected by out-of-order writes.
 - Tradeoffs/risks: This is still a transport-safety conflict rule, not a full product-level merge policy; deployment requires Supabase SQL migration plus Netlify env setup; repo verification cannot execute the remote database path locally.
 - Follow-ups: Add read/download path from Supabase to clients, define user-facing conflict semantics, and add automated sync regression coverage once a test harness exists.
+
+## Web release notifications
+Keep the existing start URL and revalidate the Netlify entry page. Compare a same-origin release marker derived from the Expo HTML (including hashed bundle URLs) and updater. Do not automatically reload during workouts. This requires one initial fresh launch after deployment. It does not provide offline caching.
