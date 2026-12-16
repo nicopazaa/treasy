@@ -95,3 +95,7 @@ Last updated: 2026-04-26 (working tree, local changes)
 ## UNKNOWN
 - Official external backlog ordering (if maintained outside repo) is UNKNOWN.
   Verification path: confirm with maintainers/external tracker.
+
+## treasy-v2 web preview
+- Web exports keep the existing standalone manifest and icons. The generated updater checks on resume and every two visible minutes. Later defers for 30 minutes in this session. Save edits before accepting a reload.
+- Verify on iPhone across two successful deploys to one URL. A separate preview origin has separate local data. Use guest mode with test data.

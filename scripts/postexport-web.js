@@ -37,6 +37,17 @@ function patchIndexHtml(indexPath) {
     }
   }
 
+  // Expo fingerprints its bundles in index.html. Include the updater as well.
+  const dist = path.dirname(indexPath);
+  const script = fs.readFileSync(path.join(__dirname, '../web/update.js'), 'utf8');
+  html = html.replace(/<script data-release="[^"]*"[^>]*><\/script>\s*/, '');
+  if (!html.includes('</head>')) throw new Error('Missing HTML head in Expo export');
+  const release = require('crypto').createHash('sha256').update(html).update(script).digest('hex');
+  const filename = `treasy-update-${release}.js`;
+  fs.writeFileSync(path.join(dist, filename), script);
+  fs.writeFileSync(path.join(dist, 'treasy-release.json'), JSON.stringify({ release }));
+  html = html.replace('</head>', `<script data-release="${release}" defer src="/${filename}"></script></head>`);
+
   fs.writeFileSync(indexPath, html, 'utf8');
 }
 
