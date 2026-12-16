@@ -310,6 +310,7 @@ export default function App() {
           <QuickLogScreen
             appState={appState}
             onBack={goHome}
+            onAddExercise={addExerciseToBlock}
             onSave={handleQuickLogSave}
             onLogSet={handleQuickLogSet}
             onUpdateSet={updateSetById}

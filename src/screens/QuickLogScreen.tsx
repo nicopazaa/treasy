@@ -23,12 +23,14 @@ import { useKeyboardInset } from '../shared/hooks/useKeyboardInset';
 import { formatExerciseLabel } from '../shared/utils/exerciseLabel';
 import { formatWeight, toKg } from '../shared/utils/units';
 import { formatInputWeight, formatSetListLabel } from '../shared/utils/setFormatting';
+import { parseTrainingText } from '../domain/parsing/parsePipeline';
 import { parseInputToAction } from '../domain/quicklog/parseInputToAction';
 import { ExerciseLabelText } from '../shared/ui/ExerciseLabelText';
 
 type Props = {
   appState: AppState;
   onBack: () => void;
+  onAddExercise: (blockId: string, name: string) => void;
   onSave: (text: string, options?: { blockId?: string | null }) => Promise<{
     kind: 'note' | 'workout';
     newExerciseId?: string;
@@ -69,9 +71,9 @@ const REPS_KEYS = [
 ];
 
 const quickCopy = {
-  nb: { back: 'Tilbake', title: 'Hurtiglogg', write: 'Skriv et sett', pick: 'Velg øvelse', note: 'Lagre som notat', hint: 'Ingen sett gjenkjent. Velg en øvelse nedenfor eller lagre teksten som notat.', empty: 'Velg en øvelse nedenfor eller skriv et notat.', sets: 'Sett i dag', save: 'Lagre sett', error: 'Kunne ikke lagre. Prøv igjen.' },
-  en: { back: 'Back', title: 'Quick log', write: 'Type a set', pick: 'Pick an exercise', note: 'Save as note', hint: 'No sets recognized. Pick an exercise below or save the text as a note.', empty: 'Pick an exercise below or write a note.', sets: 'Sets today', save: 'Log sets', error: 'Could not save. Try again.' },
-  es: { back: 'Volver', title: 'Registro rápido', write: 'Escribe una serie', pick: 'Elige un ejercicio', note: 'Guardar como nota', hint: 'No se reconocieron series. Elige un ejercicio abajo o guarda el texto como nota.', empty: 'Elige un ejercicio abajo o escribe una nota.', sets: 'Series de hoy', save: 'Registrar series', error: 'No se pudo guardar. Inténtalo de nuevo.' },
+  nb: { add: 'Legg til', name: 'Navn på øvelse', exists: 'Øvelsen finnes allerede.', back: 'Tilbake', title: 'Hurtiglogg', write: 'Skriv et sett', pick: 'Velg øvelse', note: 'Lagre som notat', hint: 'Ingen sett gjenkjent. Velg en øvelse nedenfor eller lagre teksten som notat.', empty: 'Velg en øvelse nedenfor eller skriv et notat.', sets: 'Sett i dag', save: 'Lagre sett', error: 'Kunne ikke lagre. Prøv igjen.' },
+  en: { add: 'Add', name: 'Exercise name', exists: 'Exercise already exists.', back: 'Back', title: 'Quick log', write: 'Type a set', pick: 'Pick an exercise', note: 'Save as note', hint: 'No sets recognized. Pick an exercise below or save the text as a note.', empty: 'Pick an exercise below or write a note.', sets: 'Sets today', save: 'Log sets', error: 'Could not save. Try again.' },
+  es: { add: 'Añadir', name: 'Nombre del ejercicio', exists: 'El ejercicio ya existe.', back: 'Volver', title: 'Registro rápido', write: 'Escribe una serie', pick: 'Elige un ejercicio', note: 'Guardar como nota', hint: 'No se reconocieron series. Elige un ejercicio abajo o guarda el texto como nota.', empty: 'Elige un ejercicio abajo o escribe una nota.', sets: 'Series de hoy', save: 'Registrar series', error: 'No se pudo guardar. Inténtalo de nuevo.' },
 };
 const EDITABLE_LOG_WINDOW_MS = 2000;
 
@@ -241,6 +243,7 @@ function createQuickLogPalette(themeTokens: TreasyThemeTokens): QuickLogPalette 
 export const QuickLogScreen: React.FC<Props> = ({
   appState,
   onBack,
+  onAddExercise,
   onSave,
   onLogSet,
   onUpdateSet,
@@ -288,6 +291,7 @@ export const QuickLogScreen: React.FC<Props> = ({
   const [showAllLogs, setShowAllLogs] = useState(false);
   const copy = quickCopy[language === 'nb' || language === 'es' ? language : 'en'];
   const saving = useRef(false);
+  const [newName, setNewName] = useState('');
   const [saveError, setSaveError] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [editingSet, setEditingSet] = useState<SetEntry | null>(null);
@@ -757,6 +761,9 @@ export const QuickLogScreen: React.FC<Props> = ({
                   setIsExerciseOpen(false);
                   return;
                 }
+                const chunks = parseTrainingText(input, { language, defaultUnit: massUnit });
+                setNewName(parsePreview?.kind === 'hint' && chunks.length === 1
+                  ? chunks[0].rawExerciseName.slice(0, 80) : '');
                 setSelectedBlockId(block.id);
                 setSelectedExerciseId(null);
                 setIsExerciseOpen(true);
@@ -773,6 +780,16 @@ export const QuickLogScreen: React.FC<Props> = ({
     </View>
   );
 
+  const trimmedName = newName.trim();
+  const duplicate = !!trimmedName && appState.exercises.some(ex =>
+    ex.name.trim().toLowerCase() === trimmedName.toLowerCase()
+  );
+  const addExercise = () => {
+    if (!selectedBlockId || !trimmedName || duplicate) return;
+    onAddExercise(selectedBlockId, trimmedName);
+    setNewName('');
+  };
+
   const exerciseSection = (
     <View style={[styles.selectBox, { marginTop: SPACING.md }]}>
       <TouchableOpacity
@@ -787,9 +804,34 @@ export const QuickLogScreen: React.FC<Props> = ({
       </TouchableOpacity>
 
       {isExerciseOpen && selectedBlockId ? (
-        exercisesForBlock.length === 0 ? (
-          <Text style={styles.emptyText}>{t(language, 'noExercisesInBlock')}</Text>
-        ) : (
+        <View style={{ paddingHorizontal: SPACING.md, paddingBottom: SPACING.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+            <TextInput
+              accessibilityLabel={copy.name}
+              placeholder={copy.name}
+              placeholderTextColor={palette.placeholderText}
+              style={[styles.input, { flex: 1, minHeight: 46, textAlignVertical: 'center' }]}
+              value={newName}
+              onChangeText={setNewName}
+              maxLength={80}
+              onSubmitEditing={addExercise}
+              returnKeyType="done"
+            />
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={!trimmedName || duplicate}
+              style={[styles.primaryActionButton, { width: 'auto' }, (!trimmedName || duplicate) && styles.primaryActionButtonDisabled]}
+              onPress={addExercise}
+            >
+              <Text style={[styles.primaryActionText, (!trimmedName || duplicate) && styles.primaryActionTextDisabled]}>
+                {copy.add}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {duplicate ? <Text style={styles.parsePreviewHint}>{copy.exists}</Text> : null}
+        </View>
+      ) : null}
+      {isExerciseOpen && selectedBlockId && exercisesForBlock.length > 0 ? (
           <View style={[styles.selectList, styles.compactList]}>
             <ScrollView nestedScrollEnabled>
               {exercisesForBlock.map((ex) => {
@@ -813,7 +855,6 @@ export const QuickLogScreen: React.FC<Props> = ({
               })}
             </ScrollView>
           </View>
-        )
       ) : null}
     </View>
   );

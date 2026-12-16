@@ -104,3 +104,4 @@ Last updated: 2026-04-26 (working tree, local changes)
 - Landing: interactive sample bench volume in kg, without persistence. Login, guest, legal and operator information remain available.
 - Quick log: input first, verified placeholder, localized save intent and set count using the device calendar day. Return inserts a line break. The button submits; a rejected save leaves the draft in place.
 - Check both color themes on an iPhone with the software keyboard open. This redesign does not change parser matching, stored data, or authentication.
+- Guests can create an exercise directly under a group. A single unrecognized exercise in a draft suggests its name. Adding it keeps the draft available for review and a separate save.
