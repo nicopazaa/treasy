@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState, useEffect } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,6 @@ import {
   ScrollView,
   Platform,
   KeyboardAvoidingView,
-  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppLanguage } from '../shared/types';
@@ -69,7 +68,11 @@ const REPS_KEYS = [
   [CLEAR_KEY, '0', BACKSPACE_KEY],
 ];
 
-const HEADER_SIDE_WIDTH = 96;
+const quickCopy = {
+  nb: { back: 'Tilbake', title: 'Hurtiglogg', write: 'Skriv et sett', pick: 'Velg øvelse', note: 'Lagre som notat', hint: 'Ingen sett gjenkjent. Velg en øvelse nedenfor eller lagre teksten som notat.', empty: 'Velg en øvelse nedenfor eller skriv et notat.', sets: 'Sett i dag', save: 'Lagre sett', error: 'Kunne ikke lagre. Prøv igjen.' },
+  en: { back: 'Back', title: 'Quick log', write: 'Type a set', pick: 'Pick an exercise', note: 'Save as note', hint: 'No sets recognized. Pick an exercise below or save the text as a note.', empty: 'Pick an exercise below or write a note.', sets: 'Sets today', save: 'Log sets', error: 'Could not save. Try again.' },
+  es: { back: 'Volver', title: 'Registro rápido', write: 'Escribe una serie', pick: 'Elige un ejercicio', note: 'Guardar como nota', hint: 'No se reconocieron series. Elige un ejercicio abajo o guarda el texto como nota.', empty: 'Elige un ejercicio abajo o escribe una nota.', sets: 'Series de hoy', save: 'Registrar series', error: 'No se pudo guardar. Inténtalo de nuevo.' },
+};
 const EDITABLE_LOG_WINDOW_MS = 2000;
 
 type LiveLogItem = {
@@ -182,22 +185,22 @@ function createQuickLogPalette(themeTokens: TreasyThemeTokens): QuickLogPalette 
 
   return {
     isLightTheme,
-    screenBg: isLightTheme ? '#F5F6FA' : '#020617',
+    screenBg: isLightTheme ? '#F5F6FA' : '#080F1E',
     headerTitle: isLightTheme ? '#1F2D3D' : '#F9FAFB',
     backText: isLightTheme ? '#2F6FBC' : '#93C5FD',
     noticeText: isLightTheme ? '#64748B' : '#9CA3AF',
-    cardBg: isLightTheme ? '#FFFFFF' : '#0B1220',
-    cardBgAlt: isLightTheme ? '#F8FBFF' : '#0A1224',
+    cardBg: isLightTheme ? '#FFFFFF' : '#121F35',
+    cardBgAlt: isLightTheme ? '#F8FBFF' : '#121F35',
     cardBorder: isLightTheme ? '#D6DFEA' : '#1E293B',
-    shadowColor: isLightTheme ? '#0F172A' : '#020617',
+    shadowColor: isLightTheme ? '#0F172A' : '#080F1E',
     webShadow: isLightTheme ? '0 10px 22px rgba(15, 23, 42, 0.1)' : '0 12px 24px rgba(2, 6, 23, 0.3)',
     inputText: isLightTheme ? '#1E293B' : '#E2E8F0',
     inputBg: isLightTheme ? '#EFF4FB' : 'rgba(255, 255, 255, 0.03)',
     placeholderText: isLightTheme ? '#64748B' : '#94A3B8',
     savedText: isLightTheme ? '#15803D' : '#86EFAC',
-    primaryActionBg: isLightTheme ? '#1D4ED8' : COLORS.blue2,
-    primaryActionDisabledBg: isLightTheme ? '#CBD5E1' : '#1E293B',
-    primaryActionText: '#FFFFFF',
+    primaryActionBg: isLightTheme ? '#1D4ED8' : '#59E8C0',
+    primaryActionDisabledBg: isLightTheme ? '#CBD5E1' : '#273852',
+    primaryActionText: isLightTheme ? '#FFFFFF' : '#080F1E',
     primaryActionDisabledText: isLightTheme ? '#64748B' : '#94A3B8',
     linkText: isLightTheme ? '#2563EB' : '#60A5FA',
     rowDivider: isLightTheme ? '#D6DFEA' : '#1E293B',
@@ -208,19 +211,19 @@ function createQuickLogPalette(themeTokens: TreasyThemeTokens): QuickLogPalette 
     parseOk: isLightTheme ? '#15803D' : '#86EFAC',
     parseHint: isLightTheme ? '#64748B' : '#94A3B8',
     helperText: isLightTheme ? '#8B9CB1' : '#64748B',
-    chipBackground: isLightTheme ? '#F8FBFF' : '#0B1220',
-    chipBorder: isLightTheme ? '#C7D5E8' : '#1F2937',
+    chipBackground: isLightTheme ? '#F8FBFF' : '#121F35',
+    chipBorder: isLightTheme ? '#C7D5E8' : '#293B55',
     chipText: isLightTheme ? '#1F2D3D' : '#E5E7EB',
     chevron: isLightTheme ? themeTokens.link : COLORS.actionSecondary,
     chevronDisabled: isLightTheme ? '#94A3B8' : '#374151',
     listBorderTop: isLightTheme ? '#D6DFEA' : '#111827',
-    selectRowBg: isLightTheme ? '#FFFFFF' : '#020617',
-    selectRowSelectedBg: isLightTheme ? '#EEF4FF' : '#0B1220',
+    selectRowBg: isLightTheme ? '#FFFFFF' : '#080F1E',
+    selectRowSelectedBg: isLightTheme ? '#EEF4FF' : '#121F35',
     dialogBackdrop: isLightTheme ? 'rgba(15, 23, 42, 0.34)' : 'rgba(2, 6, 23, 0.72)',
-    dialogCardBg: isLightTheme ? '#FFFFFF' : '#020617',
-    dialogCardBorder: isLightTheme ? '#D6DFEA' : '#1F2937',
-    dialogInputBg: isLightTheme ? '#F8FBFF' : '#0B1220',
-    dialogInputBorder: isLightTheme ? '#CBD5E1' : '#1F2937',
+    dialogCardBg: isLightTheme ? '#FFFFFF' : '#080F1E',
+    dialogCardBorder: isLightTheme ? '#D6DFEA' : '#293B55',
+    dialogInputBg: isLightTheme ? '#F8FBFF' : '#121F35',
+    dialogInputBorder: isLightTheme ? '#CBD5E1' : '#293B55',
     dialogInputText: isLightTheme ? '#1E293B' : '#F9FAFB',
     errorText: isLightTheme ? '#DC2626' : '#F97373',
     secondaryBtnBg: isLightTheme ? '#EEF4FF' : '#111827',
@@ -229,7 +232,7 @@ function createQuickLogPalette(themeTokens: TreasyThemeTokens): QuickLogPalette 
     primarySmallBg: isLightTheme ? '#2563EB' : '#3B82F6',
     primarySmallText: '#F9FAFB',
     sheetBackdrop: isLightTheme ? 'rgba(15, 23, 42, 0.34)' : 'rgba(2, 6, 23, 0.72)',
-    sheetCardBg: isLightTheme ? '#FFFFFF' : '#020617',
+    sheetCardBg: isLightTheme ? '#FFFFFF' : '#080F1E',
     sheetCardBorder: isLightTheme ? '#D6DFEA' : '#111827',
     selectionColor: isLightTheme ? '#2F6FBC' : COLORS.blue3,
   };
@@ -283,7 +286,9 @@ export const QuickLogScreen: React.FC<Props> = ({
   const [setError, setSetError] = useState<string | null>(null);
   const [suggestionsOpen, setSuggestionsOpen] = useState(true);
   const [showAllLogs, setShowAllLogs] = useState(false);
-  const placeholderOpacity = useRef(new Animated.Value(1)).current;
+  const copy = quickCopy[language === 'nb' || language === 'es' ? language : 'en'];
+  const saving = useRef(false);
+  const [saveError, setSaveError] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [editingSet, setEditingSet] = useState<SetEntry | null>(null);
   const [editWeightText, setEditWeightText] = useState('');
@@ -295,16 +300,15 @@ export const QuickLogScreen: React.FC<Props> = ({
   const [editError, setEditError] = useState<string | null>(null);
   const { keyboardHeight, isKeyboardVisible } = useKeyboardInset();
 
-  const placeholderText = t(language, 'quicklog.placeholder.start');
-
-  useEffect(() => {
-    const target = input.length === 0 && !isFocused ? 1 : 0;
-    Animated.timing(placeholderOpacity, {
-      toValue: target,
-      duration: 200,
-      useNativeDriver: true,
-    }).start();
-  }, [input, isFocused, placeholderOpacity]);
+  // Show an example from the actual exercise list, including custom names.
+  const example = useMemo(() => {
+    const exercise = appState.exercises.find((item) => item.blockId === 'chest') ??
+      appState.exercises.find((item) => item.blockId !== 'cardio' && item.blockId !== 'bodyweight');
+    if (!exercise) return copy.empty;
+    const sample = exercise.name + ' 60' + massUnit + 'x8, 60' + massUnit + 'x6';
+    return parseInputToAction(sample, { appState, language, defaultUnit: massUnit }).kind === 'workout'
+      ? sample : copy.empty;
+  }, [appState, copy.empty, language, massUnit]);
 
   const muscleGroupBlocks = useMemo(() => {
     const byId: Record<string, TrainingBlock> = {};
@@ -348,23 +352,22 @@ export const QuickLogScreen: React.FC<Props> = ({
     return pendingExercise.name;
   }, [appState.exercises, pendingExercise]);
 
+  const localDay = new Date().toDateString();
   const todayLogs: LogEntry[] = useMemo(() => {
     const logs = appState.logs ?? [];
-    const todayKey = new Date().toISOString().slice(0, 10);
     return logs
-      .filter((l) => (l.createdAt ?? '').slice(0, 10) === todayKey)
+      .filter((l) => new Date(l.createdAt ?? '').toDateString() === localDay)
       .slice(-30)
       .slice()
       .reverse();
-  }, [appState.logs]);
+  }, [appState.logs, localDay]);
 
   const todaySets: SetEntry[] = useMemo(() => {
-    const todayKey = new Date().toISOString().slice(0, 10);
     return appState.sets
-      .filter((set) => (set.createdAt ?? '').slice(0, 10) === todayKey)
+      .filter((set) => new Date(set.createdAt ?? '').toDateString() === localDay)
       .slice()
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  }, [appState.sets]);
+  }, [appState.sets, localDay]);
 
   const exerciseById = useMemo(
     () => new Map(appState.exercises.map((exercise) => [exercise.id, exercise] as const)),
@@ -521,15 +524,6 @@ export const QuickLogScreen: React.FC<Props> = ({
     return isKnown ? blockLabel(id, language) : block.name;
   };
 
-  const enterHint =
-    Platform.OS === 'web'
-      ? language === 'nb'
-        ? 'Enter for å logge'
-        : language === 'es'
-          ? 'Enter para registrar'
-          : 'Enter to log'
-      : null;
-
   const parsePreview = useMemo(() => {
     const trimmed = input.trim();
     if (!trimmed) return null;
@@ -540,12 +534,7 @@ export const QuickLogScreen: React.FC<Props> = ({
         : language === 'es'
           ? 'Interpretado como: '
           : 'Parsed as: ';
-    const hint =
-      language === 'nb'
-        ? 'Skriv øvelse + vekt x reps for å logge.'
-        : language === 'es'
-          ? 'Escribe ejercicio + peso x reps para registrar.'
-          : 'Type exercise + weight x reps to log.';
+    const hint = copy.hint;
     const setsLabel = language === 'nb' ? 'sett' : language === 'es' ? 'series' : 'sets';
 
     const parsed = parseInputToAction(trimmed, { appState, language, defaultUnit: massUnit });
@@ -592,7 +581,7 @@ export const QuickLogScreen: React.FC<Props> = ({
     const repsLabel = formatRepsRange(reps);
     const detail = `${entry.exerciseName} · ${weightLabel} · ${repsLabel} · ${entry.sets.length} ${setsLabel}`;
     return { kind: 'workout', text: `${prefix}${detail}` };
-  }, [appState, input, language, massUnit]);
+  }, [appState, input, language, massUnit, copy.hint]);
 
   const flashSaved = (kind: 'note' | 'workout') => {
     const key = kind === 'note' ? 'noteSaved' : 'workoutLogged';
@@ -665,45 +654,41 @@ export const QuickLogScreen: React.FC<Props> = ({
 
   const handleSave = async () => {
     const trimmed = input.trim();
-    if (!trimmed) return;
-
-    const res = await onSave(trimmed, { blockId: selectedBlockId });
-    setInput('');
-    flashSaved(res.kind);
-
-    if (res.newExerciseId && res.newExerciseName) {
-      setPendingExercise({ id: res.newExerciseId, name: res.newExerciseName });
+    if (!trimmed || saving.current) return;
+    saving.current = true;
+    setSaveError(false);
+    try {
+      const res = await onSave(trimmed, { blockId: selectedBlockId });
+      setInput(current => current === input ? '' : current);
+      flashSaved(res.kind);
+      if (res.newExerciseId && res.newExerciseName) {
+        setPendingExercise({ id: res.newExerciseId, name: res.newExerciseName });
+      }
+    } catch {
+      setSaveError(true);
+    } finally {
+      saving.current = false;
     }
-
-    setTimeout(() => inputRef.current?.focus(), 120);
   };
 
   const showLocalNoticeLine = showLocalOnlyNotice && appState.authProvider === 'guest';
   const isInputEmpty = input.trim().length === 0;
 
   const quickLogInputSection = (
-    <View style={styles.inputCard}>
+    <View style={[styles.inputCard, isFocused && { borderColor: palette.backText }]}>
+      <Text style={styles.guidedTitle}>{copy.write}</Text>
       <View style={styles.inputWrapper}>
-        <View style={styles.placeholderWrapper} pointerEvents="none">
-          <Animated.Text
-            style={[styles.placeholderOverlay, { opacity: placeholderOpacity }]}
-            numberOfLines={2}
-            ellipsizeMode="tail"
-          >
-            {placeholderText}
-          </Animated.Text>
-        </View>
         <TextInput
           ref={inputRef}
           style={styles.input}
-          placeholder="" // handled by animated overlay
+          accessibilityLabel={copy.write}
+          placeholder={example}
+          placeholderTextColor={palette.placeholderText}
           value={input}
-          onChangeText={setInput}
+          onChangeText={value => { setInput(value); setSaveError(false); }}
           autoCapitalize="sentences"
           multiline
-          returnKeyType="done"
-          onSubmitEditing={handleSave}
-          blurOnSubmit={false}
+          submitBehavior="newline"
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           selectionColor={palette.selectionColor}
@@ -721,11 +706,13 @@ export const QuickLogScreen: React.FC<Props> = ({
             {parsePreview.text}
           </Text>
         ) : null}
-        {enterHint ? <Text style={styles.inputHelper}>{enterHint}</Text> : null}
+        {saveError ? <Text accessibilityRole="alert" style={{ color: palette.errorText }}>{copy.error}</Text> : null}
+        {savedNotice ? <Text accessibilityLiveRegion="polite" style={styles.savedNotice}>{savedNotice}</Text> : null}
       </View>
 
       <View style={styles.actionBar}>
         <Pressable
+          accessibilityRole="button"
           onPress={handleSave}
           disabled={isInputEmpty}
           style={({ pressed }) => [
@@ -735,7 +722,7 @@ export const QuickLogScreen: React.FC<Props> = ({
           ]}
         >
           <Text style={[styles.primaryActionText, isInputEmpty && styles.primaryActionTextDisabled]}>
-            {t(language, 'quickLogButton')}
+            {parsePreview?.kind === 'hint' ? copy.note : copy.save}
           </Text>
         </Pressable>
       </View>
@@ -744,7 +731,7 @@ export const QuickLogScreen: React.FC<Props> = ({
 
   const muscleGroupSection = (
     <View style={styles.chipsCard}>
-      <Text style={styles.sectionLabel}>{t(language, 'muscleGroups')}</Text>
+      <Text style={styles.guidedTitle}>{copy.pick}</Text>
       <View style={styles.chipRow}>
         {blockChips.map((block) => {
           const tone = getBlockTone(block.id);
@@ -752,6 +739,8 @@ export const QuickLogScreen: React.FC<Props> = ({
           return (
             <TouchableOpacity
               key={block.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
               style={[
                 styles.chip,
                 {
@@ -775,7 +764,8 @@ export const QuickLogScreen: React.FC<Props> = ({
               activeOpacity={0.9}
             >
               <View style={[styles.chipDot, { backgroundColor: getDotColor(block.id) }]} />
-              <Text style={[styles.chipText, selected && { color: tone.accent }]}>{blockTitle(block)}</Text>
+              <Text style={styles.chipText}>{blockTitle(block)}</Text>
+              <Text style={{ color: palette.textMuted, fontSize: 18 }}>{selected ? '−' : '›'}</Text>
             </TouchableOpacity>
           );
         })}
@@ -832,15 +822,16 @@ export const QuickLogScreen: React.FC<Props> = ({
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <View style={styles.headerRow}>
-          <View style={styles.headerSide}>
-            <TouchableOpacity onPress={onBack} hitSlop={12} style={styles.backButton} activeOpacity={0.8}>
-              <Text style={styles.back}>{'< Tilbake'}</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity accessibilityRole="button" onPress={onBack} hitSlop={8} style={styles.backButton}>
+            <Text style={styles.back}>‹  {copy.back}</Text>
+          </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>{'📌 Hurtiglogg'}</Text>
+            <Text accessibilityRole="header" style={styles.headerTitle}>{copy.title}</Text>
           </View>
-          <View style={styles.headerSide} />
+          <View style={styles.headerSide}>
+            <Text style={styles.counter}>{todaySets.length}</Text>
+            <Text style={styles.counterLabel}>{copy.sets}</Text>
+          </View>
         </View>
 
         {showLocalNoticeLine ? (
@@ -863,6 +854,7 @@ export const QuickLogScreen: React.FC<Props> = ({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.guidedCard}>
+            {quickLogInputSection}
             {muscleGroupSection}
             {selectedBlockId ? exerciseSection : null}
 
@@ -899,7 +891,6 @@ export const QuickLogScreen: React.FC<Props> = ({
                 )}
               </View>
             ) : null}
-            {quickLogInputSection}
           </View>
 
         {suggestionItems.length > 0 && (
@@ -947,7 +938,7 @@ export const QuickLogScreen: React.FC<Props> = ({
           </View>
         )}
 
-        {savedNotice ? <Text style={styles.savedNotice}>{savedNotice}</Text> : null}
+
 
         <View style={[styles.liveLogCard, { marginTop: SPACING.md }]}>
           <Text style={styles.liveLogTitle}>{t(language, 'liveLogTitle')}</Text>
@@ -1354,9 +1345,12 @@ const createStyles = (palette: QuickLogPalette) =>
     marginBottom: SPACING.sm,
   },
   headerSide: {
-    width: HEADER_SIDE_WIDTH,
+    minWidth: 68,
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
+  counter: { color: palette.isLightTheme ? '#116756' : '#59E8C0', fontWeight: '800', fontSize: 20 },
+  counterLabel: { color: palette.textMuted, fontSize: 12 },
   headerCenter: {
     flex: 1,
     alignItems: 'center',
@@ -1364,7 +1358,7 @@ const createStyles = (palette: QuickLogPalette) =>
   },
   headerTitle: {
     color: palette.headerTitle,
-    fontSize: TEXT.md,
+    fontSize: TEXT.xl,
     fontWeight: '800',
     textAlign: 'center',
   },
@@ -1376,7 +1370,7 @@ const createStyles = (palette: QuickLogPalette) =>
     paddingBottom: SPACING.xxl,
   },
   backButton: {
-    minWidth: 44,
+    minWidth: 68,
     minHeight: 44,
     justifyContent: 'center',
   },
@@ -1407,7 +1401,8 @@ const createStyles = (palette: QuickLogPalette) =>
     }),
   },
   input: {
-    minHeight: 124,
+    minHeight: 74,
+    textAlignVertical: 'top',
     borderRadius: RADIUS.md,
     borderWidth: 0,
     paddingHorizontal: SPACING.md,
@@ -1417,19 +1412,6 @@ const createStyles = (palette: QuickLogPalette) =>
     fontWeight: '600',
     lineHeight: TEXT.lg + 4,
     backgroundColor: palette.inputBg,
-  },
-  placeholderWrapper: {
-    position: 'absolute',
-    left: SPACING.md,
-    right: SPACING.md,
-    top: SPACING.sm,
-    zIndex: 2,
-  },
-  placeholderOverlay: {
-    color: palette.placeholderText,
-    fontSize: TEXT.sm,
-    fontWeight: '600',
-    opacity: 0.9,
   },
   savedNotice: {
     marginTop: SPACING.sm,
@@ -1441,6 +1423,8 @@ const createStyles = (palette: QuickLogPalette) =>
   },
   primaryActionButton: {
     backgroundColor: palette.primaryActionBg,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS.md,
@@ -1532,8 +1516,8 @@ const createStyles = (palette: QuickLogPalette) =>
     backgroundColor: 'transparent',
     borderWidth: 0,
     padding: 0,
-    marginTop: SPACING.lg,
-    gap: SPACING.md,
+    marginTop: SPACING.sm,
+    gap: SPACING.lg,
   },
   guidedTitle: {
     color: palette.textStrong,
@@ -1571,14 +1555,7 @@ const createStyles = (palette: QuickLogPalette) =>
     backgroundColor: palette.cardBg,
     overflow: 'hidden',
   },
-  chipsCard: {
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: palette.cardBorder,
-    backgroundColor: palette.cardBg,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.md,
-  },
+  chipsCard: { paddingHorizontal: 0 },
   sectionLabel: {
     color: palette.textBase,
     fontSize: TEXT.sm,
@@ -1598,10 +1575,12 @@ const createStyles = (palette: QuickLogPalette) =>
     gap: SPACING.xs,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.pill,
+    borderRadius: 14,
+    minHeight: 48,
+    flexGrow: 1,
     borderWidth: 1,
     flexBasis: '48%',
-    maxWidth: '48%',
+    maxWidth: '50%',
   },
   chipDot: {
     width: 8,
@@ -1609,6 +1588,8 @@ const createStyles = (palette: QuickLogPalette) =>
     borderRadius: 999,
   },
   chipText: {
+    flex: 1,
+    marginLeft: 4,
     color: palette.chipText,
     fontSize: TEXT.sm,
     fontWeight: '700',

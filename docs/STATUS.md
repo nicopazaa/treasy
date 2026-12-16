@@ -99,3 +99,8 @@ Last updated: 2026-04-26 (working tree, local changes)
 ## treasy-v2 web preview
 - Web exports keep the existing standalone manifest and icons. The generated updater checks on resume and every two visible minutes. Later defers for 30 minutes in this session. Save edits before accepting a reload.
 - Verify on iPhone across two successful deploys to one URL. A separate preview origin has separate local data. Use guest mode with test data.
+
+## treasy-v2 first-run design
+- Landing: interactive sample bench volume in kg, without persistence. Login, guest, legal and operator information remain available.
+- Quick log: input first, verified placeholder, localized save intent and set count using the device calendar day. Return inserts a line break. The button submits; a rejected save leaves the draft in place.
+- Check both color themes on an iPhone with the software keyboard open. This redesign does not change parser matching, stored data, or authentication.
